@@ -1,5 +1,5 @@
 // src/services/auth.ts
-import jwt, { Secret } from "jsonwebtoken";
+import jwt, { Secret, SignOptions } from "jsonwebtoken";
 import { UserDocument } from "../interfaces/user";
 import config from "../config";
 
@@ -19,7 +19,7 @@ export const generateToken = (user: UserDocument): string => {
   return jwt.sign(
     payload, 
     JWT_SECRET as Secret, 
-    { expiresIn: JWT_EXPIRY || DEFAULT_EXPIRY }
+    { expiresIn: (JWT_EXPIRY || DEFAULT_EXPIRY) as SignOptions["expiresIn"] }
   );
 };
 
