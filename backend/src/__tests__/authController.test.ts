@@ -40,11 +40,10 @@ jest.mock('google-auth-library', () => ({
   })),
 }));
 
-jest.mock('googleapis', () => ({
-  google: {
-    oauth2: jest.fn().mockReturnValue({
-      userinfo: { get: mockUserinfoGet },
-    }),
+jest.mock('axios', () => ({
+  __esModule: true,
+  default: {
+    get: mockUserinfoGet,
   },
 }));
 

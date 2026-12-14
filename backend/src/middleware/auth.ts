@@ -131,58 +131,82 @@ export const authenticateUser = async (req: AuthenticatedRequest, res: Response,
   }
 };
 
+interface RateLimitEntry {
+  count: number;
+  resetTime: number;
+}
+
+const MAX_RATE_LIMIT_ENTRIES = 10_000;
+const CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
+const rateLimitStores: Map<string, RateLimitEntry>[] = [];
+let cleanupTimerStarted = false;
+
+const ensureRateLimitCleanup = (): void => {
+  if (cleanupTimerStarted) return;
+  cleanupTimerStarted = true;
+  setInterval(() => {
+    const now = Date.now();
+    for (const store of rateLimitStores) {
+      for (const [key, data] of Array.from(store.entries())) {
+        if (now > data.resetTime) {
+          store.delete(key);
+        }
+      }
+    }
+  }, CLEANUP_INTERVAL_MS).unref();
+};
+
 /**
  * Enhanced Rate limiting middleware for authentication endpoints
  */
 export const authRateLimit = (maxAttempts: number = 5, windowMs: number = 15 * 60 * 1000) => {
-  const attempts = new Map<string, { count: number; resetTime: number; lastAttempt: number }>();
-
-  // Clean up old entries periodically (unref: 이 타이머가 프로세스 종료를 막지 않도록)
-  setInterval(() => {
-    const now = Date.now();
-    for (const [key, data] of Array.from(attempts.entries())) {
-      if (now > data.resetTime + windowMs) {
-        attempts.delete(key);
-      }
-    }
-  }, windowMs).unref();
+  const attempts = new Map<string, RateLimitEntry>();
+  rateLimitStores.push(attempts);
+  ensureRateLimitCleanup();
 
   return (req: Request, res: Response, next: NextFunction): void => {
-    // Use multiple identifiers for more robust rate limiting
-    const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    const userAgent = req.get('User-Agent') || 'unknown';
-    const key = `${ip}:${userAgent.slice(0, 50)}`; // Limit UA length
-
+    // IP 기준으로만 제한 — User-Agent를 키에 섞으면 헤더 변조로 레이트리밋 우회·메모리 소진이 가능하다
+    const key = req.ip || req.socket?.remoteAddress || 'unknown';
     const now = Date.now();
-    const userAttempts = attempts.get(key);
+    let current = attempts.get(key);
 
-    if (userAttempts) {
-      if (now > userAttempts.resetTime) {
-        // Reset window
-        attempts.set(key, { count: 1, resetTime: now + windowMs, lastAttempt: now });
-      } else if (userAttempts.count >= maxAttempts) {
-        const resetTimeRemaining = Math.ceil((userAttempts.resetTime - now) / 1000 / 60);
-        res.status(429).json({
-          success: false,
-          message: `Too many authentication attempts. Please try again in ${resetTimeRemaining} minutes.`,
-          code: 'RATE_LIMITED',
-          retryAfter: userAttempts.resetTime,
-        });
-        return;
-      } else {
-        userAttempts.count++;
-        userAttempts.lastAttempt = now;
+    if (!current || now > current.resetTime) {
+      if (!current && attempts.size >= MAX_RATE_LIMIT_ENTRIES) {
+        for (const [entryKey, data] of Array.from(attempts.entries())) {
+          if (now > data.resetTime) attempts.delete(entryKey);
+        }
+        if (attempts.size >= MAX_RATE_LIMIT_ENTRIES) {
+          const oldestKey = attempts.keys().next().value;
+          if (oldestKey !== undefined) attempts.delete(oldestKey);
+        }
       }
+      current = { count: 1, resetTime: now + windowMs };
+      attempts.set(key, current);
+    } else if (current.count >= maxAttempts) {
+      const retryAfterSeconds = Math.max(1, Math.ceil((current.resetTime - now) / 1000));
+      const resetTimeRemaining = Math.ceil(retryAfterSeconds / 60);
+      res.set({
+        'X-RateLimit-Limit': maxAttempts.toString(),
+        'X-RateLimit-Remaining': '0',
+        'X-RateLimit-Reset': new Date(current.resetTime).toISOString(),
+        'Retry-After': retryAfterSeconds.toString(),
+      });
+      res.status(429).json({
+        success: false,
+        message: `Too many authentication attempts. Please try again in ${resetTimeRemaining} minutes.`,
+        code: 'RATE_LIMITED',
+        retryAfter: current.resetTime,
+      });
+      return;
     } else {
-      attempts.set(key, { count: 1, resetTime: now + windowMs, lastAttempt: now });
+      current.count++;
     }
 
-    // Add remaining attempts to response headers
-    const remaining = Math.max(0, maxAttempts - (userAttempts?.count || 0));
+    const remaining = Math.max(0, maxAttempts - current.count);
     res.set({
       'X-RateLimit-Limit': maxAttempts.toString(),
       'X-RateLimit-Remaining': remaining.toString(),
-      'X-RateLimit-Reset': new Date(userAttempts?.resetTime || now + windowMs).toISOString(),
+      'X-RateLimit-Reset': new Date(current.resetTime).toISOString(),
     });
 
     next();

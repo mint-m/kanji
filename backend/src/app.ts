@@ -7,6 +7,8 @@ import { errorHandler, notFound } from "./middleware/errorHandler";
 
 const app = express();
 
+app.disable("x-powered-by");
+
 // 프록시(Render 등) 뒤에서 클라이언트 IP(req.ip)가 올바르게 잡히도록 신뢰 — authRateLimit이 의존
 app.set("trust proxy", 1);
 

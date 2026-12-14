@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
+import axios from 'axios';
 import { OAuth2Client } from 'google-auth-library';
-import { google } from 'googleapis';
 import config from '../config';
 import User from '../models/user';
 import { UserDocument } from '../interfaces/user';
@@ -36,16 +36,25 @@ const sendLoginResponse = (user: UserDocument, res: Response, next: NextFunction
   res.json({ success: true, token: generateToken(user), user: buildLoginResponse(user) });
 };
 
-const getGoogleUserInfo = async (accessToken: string) => {
+interface GoogleUserInfo {
+  id?: string | null;
+  email?: string | null;
+  verified_email?: boolean | null;
+  name?: string | null;
+  given_name?: string | null;
+}
+
+const getGoogleUserInfo = async (accessToken: string): Promise<GoogleUserInfo> => {
   const client = new OAuth2Client(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET);
   // 다른 앱이 발급받은 같은 사용자의 토큰으로 로그인·연동하지 못하도록 발급 대상(aud)을 확인한다
   const { aud } = await client.getTokenInfo(accessToken);
   if (aud !== GOOGLE_CLIENT_ID) {
     throw new UnauthorizedError('Google access token was not issued for this app');
   }
-  client.setCredentials({ access_token: accessToken });
-  const oauth2 = google.oauth2({ auth: client, version: 'v2' });
-  return (await oauth2.userinfo.get()).data;
+  const { data } = await axios.get<GoogleUserInfo>('https://www.googleapis.com/oauth2/v2/userinfo', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  return data;
 };
 
 export const getGoogleAccessToken = async (req: Request, res: Response, next: NextFunction) => {

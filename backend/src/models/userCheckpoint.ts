@@ -7,10 +7,10 @@ import {
 import SlidingWindowService from '../services/slidingWindowService';
 import { InvalidStepRangeError } from '../utils/errors';
 import { shuffleArray } from '../utils/shuffle';
-import { WordProgressModel } from '../interfaces/wordProgress';
+import { WordProgressDocument, WordProgressModel } from '../interfaces/wordProgress';
 
 // 순환 의존을 피하기 위해 mongoose 레지스트리에서 동적으로 조회
-const wordProgressModel = () => mongoose.model('WordProgress') as WordProgressModel;
+const wordProgressModel = () => mongoose.model<WordProgressDocument, WordProgressModel>('WordProgress');
 
 // UserCheckpoint - Simplified learning session state
 // Combines session tracking and checkpoint functionality
