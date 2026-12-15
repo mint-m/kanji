@@ -1,28 +1,29 @@
+import type { Mock } from 'vitest';
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import ProtectedRoute from '../ProtectedRoute';
 
 // authService mock
-jest.mock('../services/authService', () => ({
-  getTokenLocally: jest.fn(),
-  getUserLocally: jest.fn(),
-  isTokenExpired: jest.fn(),
-  logout: jest.fn(),
-  refreshTokenIfNeeded: jest.fn(),
+vi.mock('../services/authService', () => ({
+  getTokenLocally: vi.fn(),
+  getUserLocally: vi.fn(),
+  isTokenExpired: vi.fn(),
+  logout: vi.fn(),
+  refreshTokenIfNeeded: vi.fn(),
 }));
 
 // useAuthBanner mock
-const mockShow = jest.fn();
-jest.mock('../contexts/AuthBannerContext', () => ({
+const mockShow = vi.fn();
+vi.mock('../contexts/AuthBannerContext', () => ({
   useAuthBanner: () => ({ show: mockShow }),
 }));
 
 import { getTokenLocally, getUserLocally, isTokenExpired, logout, refreshTokenIfNeeded } from '../services/authService';
 
-const mockToken = getTokenLocally as jest.Mock;
-const mockUser = getUserLocally as jest.Mock;
-const mockExpired = isTokenExpired as jest.Mock;
+const mockToken = getTokenLocally as Mock;
+const mockUser = getUserLocally as Mock;
+const mockExpired = isTokenExpired as Mock;
 
 const renderWithRouter = (initialPath = '/protected') =>
   render(
@@ -42,7 +43,7 @@ const renderWithRouter = (initialPath = '/protected') =>
   );
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
 });
 
 describe('ProtectedRoute', () => {

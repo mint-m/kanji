@@ -11,8 +11,8 @@ import { logout, linkGoogleAccount, exchangeCodeForToken, getUserLocally, saveUs
 import { useGoogleLogin } from '@react-oauth/google';
 import * as styles from './UserProfilePage.css';
 
-const KAKAO_REST_API_KEY = process.env['REACT_APP_KAKAO_REST_API_KEY'];
-const KAKAO_REDIRECT_URI = process.env['REACT_APP_KAKAO_REDIRECT_URI'];
+const KAKAO_REST_API_KEY = import.meta.env.REACT_APP_KAKAO_REST_API_KEY;
+const KAKAO_REDIRECT_URI = import.meta.env.REACT_APP_KAKAO_REDIRECT_URI;
 
 const UserProfilePage: FC = () => {
   const navigate = useNavigate();

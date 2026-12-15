@@ -7,7 +7,7 @@ const Boom = () => {
 
 describe('ErrorBoundary', () => {
   it('하위 컴포넌트가 렌더 중 예외를 던지면 흰 화면 대신 복구 화면을 보여준다', () => {
-    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     render(
       <ErrorBoundary>
         <Boom />

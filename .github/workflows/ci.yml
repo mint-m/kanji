@@ -40,7 +40,7 @@ jobs:
           cache: yarn
           cache-dependency-path: frontend/yarn.lock
       - run: yarn install --frozen-lockfile
-      - run: yarn test --watchAll=false
+      - run: yarn test
 
   e2e:
     runs-on: ubuntu-latest
@@ -57,8 +57,7 @@ jobs:
       - run: yarn install --frozen-lockfile
         working-directory: frontend
       - run: npx playwright install --with-deps chromium
-      # .env가 없으므로 dev 서버 포트를 playwright baseURL(4200)에 맞춘다
+      # dev 서버 포트를 playwright baseURL(4200)에 맞춘다 (vite.config.ts 기본값과 같다)
       - run: yarn test:e2e
         env:
           PORT: 4200
-          BROWSER: none

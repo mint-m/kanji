@@ -4,7 +4,7 @@ import { useDispatch } from 'react-redux';
 import { loginWithKakaoCode, linkKakaoAccount, toUserState, getUserLocally, saveUserLocally } from 'services/authService';
 import { setUser } from 'store/modules/user';
 
-const KAKAO_REDIRECT_URI = process.env['REACT_APP_KAKAO_REDIRECT_URI']!;
+const KAKAO_REDIRECT_URI = import.meta.env.REACT_APP_KAKAO_REDIRECT_URI!;
 
 const KakaoOAuthCallback = () => {
   const navigate = useNavigate();
