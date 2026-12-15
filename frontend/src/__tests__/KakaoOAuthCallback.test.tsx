@@ -1,32 +1,33 @@
+import type { Mock } from 'vitest';
 import React from 'react';
 import { render, waitFor } from '@testing-library/react';
 
 // mock 모듈
-const mockNavigate = jest.fn();
-const mockDispatch = jest.fn();
+const mockNavigate = vi.fn();
+const mockDispatch = vi.fn();
 
-jest.mock('react-router-dom', () => ({
+vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
 }));
-jest.mock('react-redux', () => ({
+vi.mock('react-redux', () => ({
   useDispatch: () => mockDispatch,
 }));
-jest.mock('../services/authService', () => ({
-  loginWithKakaoCode: jest.fn(),
-  linkKakaoAccount: jest.fn(),
-  toUserState: jest.fn((user: any) => ({ ...user, isLoggedIn: true })),
-  getUserLocally: jest.fn(),
-  saveUserLocally: jest.fn(),
+vi.mock('../services/authService', () => ({
+  loginWithKakaoCode: vi.fn(),
+  linkKakaoAccount: vi.fn(),
+  toUserState: vi.fn((user: any) => ({ ...user, isLoggedIn: true })),
+  getUserLocally: vi.fn(),
+  saveUserLocally: vi.fn(),
 }));
-jest.mock('../store/modules/user', () => ({
-  setUser: jest.fn((payload: any) => ({ type: 'user/setUser', payload })),
+vi.mock('../store/modules/user', () => ({
+  setUser: vi.fn((payload: any) => ({ type: 'user/setUser', payload })),
 }));
 
 import { loginWithKakaoCode, linkKakaoAccount, getUserLocally, saveUserLocally } from '../services/authService';
 
-// 컴포넌트가 모듈 로드 시점에 env를 읽으므로 require 전에 설정한다 (로컬 .env 없이도 통과하도록)
-process.env.REACT_APP_KAKAO_REDIRECT_URI = 'http://localhost/auth/kakao/callback';
-const KakaoOAuthCallback = require('../components/auth/KakaoOAuthCallback').default;
+// 컴포넌트가 모듈 로드 시점에 env를 읽으므로 import 전에 설정한다 (로컬 .env 없이도 통과하도록)
+vi.stubEnv('REACT_APP_KAKAO_REDIRECT_URI', 'http://localhost/auth/kakao/callback');
+const { default: KakaoOAuthCallback } = await import('../components/auth/KakaoOAuthCallback');
 
 const setSearchParams = (params: Record<string, string>) => {
   const url = new URL('http://localhost/auth/kakao/callback');
@@ -37,7 +38,7 @@ const setSearchParams = (params: Record<string, string>) => {
 
 describe('KakaoOAuthCallback', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it('code 없으면 /login으로 리다이렉트', async () => {
@@ -54,7 +55,7 @@ describe('KakaoOAuthCallback', () => {
   it('state 없을 때 loginWithKakaoCode 호출 후 / 으로 이동', async () => {
     setSearchParams({ code: 'kakao-auth-code' });
     const mockUser = { _id: 'u1', email: 'a@b.com', name: '유저', type: 'kakao', activeProgressType: null };
-    (loginWithKakaoCode as jest.Mock).mockResolvedValue({ token: 'jwt', user: mockUser });
+    (loginWithKakaoCode as Mock).mockResolvedValue({ token: 'jwt', user: mockUser });
 
     render(<KakaoOAuthCallback />);
 
@@ -68,8 +69,8 @@ describe('KakaoOAuthCallback', () => {
   it('state=link일 때 linkKakaoAccount 호출 후 /profile로 이동', async () => {
     setSearchParams({ code: 'kakao-auth-code', state: 'link' });
     const storedUser = { _id: 'u1', email: 'a@b.com', name: '유저', type: 'google', activeProgressType: null, authProviders: ['google'] };
-    (getUserLocally as jest.Mock).mockReturnValue(storedUser);
-    (linkKakaoAccount as jest.Mock).mockResolvedValue(['google', 'kakao']);
+    (getUserLocally as Mock).mockReturnValue(storedUser);
+    (linkKakaoAccount as Mock).mockResolvedValue(['google', 'kakao']);
 
     render(<KakaoOAuthCallback />);
 
@@ -83,8 +84,8 @@ describe('KakaoOAuthCallback', () => {
 
   it('state=link이고 getUserLocally가 null이어도 /profile로 이동', async () => {
     setSearchParams({ code: 'kakao-auth-code', state: 'link' });
-    (getUserLocally as jest.Mock).mockReturnValue(null);
-    (linkKakaoAccount as jest.Mock).mockResolvedValue(['google', 'kakao']);
+    (getUserLocally as Mock).mockReturnValue(null);
+    (linkKakaoAccount as Mock).mockResolvedValue(['google', 'kakao']);
 
     render(<KakaoOAuthCallback />);
 
@@ -96,7 +97,7 @@ describe('KakaoOAuthCallback', () => {
 
   it('loginWithKakaoCode 실패 시 /login으로 이동', async () => {
     setSearchParams({ code: 'bad-code' });
-    (loginWithKakaoCode as jest.Mock).mockRejectedValue(new Error('login failed'));
+    (loginWithKakaoCode as Mock).mockRejectedValue(new Error('login failed'));
 
     render(<KakaoOAuthCallback />);
 
@@ -107,7 +108,7 @@ describe('KakaoOAuthCallback', () => {
 
   it('linkKakaoAccount 실패 시 /profile로 이동', async () => {
     setSearchParams({ code: 'bad-code', state: 'link' });
-    (linkKakaoAccount as jest.Mock).mockRejectedValue(new Error('link failed'));
+    (linkKakaoAccount as Mock).mockRejectedValue(new Error('link failed'));
 
     render(<KakaoOAuthCallback />);
 

@@ -90,7 +90,7 @@
 
 1. https://vercel.com 가입 후 GitHub 연동 > `Add New > Project` > `kanji` 저장소 Import
 2. **Root Directory를 `frontend`로 지정** — 모노레포라서 이걸 빼먹으면 빌드 실패
-   - Framework Preset은 `vercel.json`의 `create-react-app` 설정을 자동 인식
+   - Framework Preset은 `vercel.json`의 `vite` 설정을 자동 인식 (출력 폴더는 `build`)
    - 빌드 명령/출력 디렉터리도 `vercel.json`에 정의되어 있어 추가 설정 불필요
 3. **환경변수 등록** (`Settings > Environment Variables`, Production 환경):
 
@@ -102,7 +102,7 @@
    | `REACT_APP_KAKAO_REST_API_KEY` | Kakao REST API 키 (4단계) — Render `KAKAO_REST_API_KEY`와 **같은 값** |
    | `REACT_APP_KAKAO_REDIRECT_URI` | `https://kanji-red.vercel.app/auth/kakao/callback` |
 
-   > CRA는 환경변수를 **빌드 시점에 번들에 박아넣는다** — 값을 바꾸면 반드시 **Redeploy** 필요 (`Deployments > ⋯ > Redeploy`, "Use existing Build Cache" 해제). 반영 여부는 배포된 `main.*.js` 해시가 바뀌었는지로 확인한다
+   > Vite는 환경변수를 **빌드 시점에 번들에 박아넣는다** — 값을 바꾸면 반드시 **Redeploy** 필요 (`Deployments > ⋯ > Redeploy`, "Use existing Build Cache" 해제). 반영 여부는 배포된 `assets/index-*.js` 해시가 바뀌었는지로 확인한다
    >
    > 저장 시 "Remove the public framework prefix…" 경고가 뜨면 접두사를 빼지 말고 **Config**로 둔다 — `REACT_APP_*`는 모두 브라우저용 공개값이다. 비밀값(`*_SECRET`)은 Render에만 둔다
 4. Deploy 실행 → 발급된 도메인 확인 (`https://kanji-red.vercel.app`)
@@ -169,7 +169,7 @@
 | 구글 `origin_mismatch` | JS 원본 미등록 또는 전파 대기 중 |
 | 카카오 `KOE006` | Redirect URI 불일치 (등록값과 `REACT_APP_KAKAO_REDIRECT_URI` 비교) |
 | 카카오 인증 화면은 뜨는데 로그인 후 500 `Kakao login failed` | 백엔드 토큰 교환 실패 — 원인은 Render 로그 `Kakao login error:`의 `KOE…`. Render `KAKAO_REST_API_KEY`와 Vercel `REACT_APP_KAKAO_REST_API_KEY`가 다르면 이렇게 된다(2026-10). 카카오 Client Secret을 켜면 백엔드가 시크릿을 보내지 않아 같은 증상 |
-| API 요청이 10초 뒤 타임아웃 | 번들의 `REACT_APP_API_URL`이 실제 백엔드가 아님 — 배포된 `main.*.js`에서 `onrender.com` 주소 확인 |
+| API 요청이 10초 뒤 타임아웃 | 번들의 `REACT_APP_API_URL`이 실제 백엔드가 아님 — 배포된 `assets/index-*.js`에서 `onrender.com` 주소 확인 |
 | 첫 요청 최대 1분 지연 | Render 무료 플랜 스핀다운(15분 유휴) — 정상. 학습 화면에 "서버를 깨우는 중" 안내가 뜬다 |
 | 데이터 없음 (빈 덱) | Atlas 시딩 누락 또는 `MONGO_URI`의 DB명이 `kanji`가 아님 |
 | API가 아예 응답하지 않음 | Atlas 무료 클러스터가 30일 무접속으로 일시정지 → 백엔드가 기동 시 DB 연결에 실패해 종료. Atlas에서 Resume 후 Render 재배포 (6절 모니터로 예방) |

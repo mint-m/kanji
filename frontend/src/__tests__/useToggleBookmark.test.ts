@@ -1,19 +1,20 @@
+import type { Mock } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useToggleBookmark } from '../hooks/useToggleBookmark';
 import bookmarkService from '../services/bookmarkService';
 import { ApiError } from '../services/authService';
 
-jest.mock('../services/bookmarkService', () => ({
+vi.mock('../services/bookmarkService', () => ({
   __esModule: true,
-  default: { toggleBookmark: jest.fn() },
+  default: { toggleBookmark: vi.fn() },
 }));
 
-const mockToggle = bookmarkService.toggleBookmark as jest.Mock;
+const mockToggle = bookmarkService.toggleBookmark as Mock;
 
 function makeOptions(overrides: Partial<Parameters<typeof useToggleBookmark>[0]> = {}) {
-  const setBookmarkedIds = jest.fn();
-  const onWarning = jest.fn();
-  const onLimitError = jest.fn();
+  const setBookmarkedIds = vi.fn();
+  const onWarning = vi.fn();
+  const onLimitError = vi.fn();
   return {
     setBookmarkedIds,
     onWarning,
@@ -30,7 +31,7 @@ function makeOptions(overrides: Partial<Parameters<typeof useToggleBookmark>[0]>
 }
 
 describe('useToggleBookmark', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it('wordId 없으면 서비스 호출도 상태 변경도 없음', async () => {
     const { setBookmarkedIds, options } = makeOptions({ wordId: undefined });

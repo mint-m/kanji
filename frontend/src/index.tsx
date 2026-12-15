@@ -13,7 +13,7 @@ const root = ReactDOM.createRoot(
 
 root.render(
   <React.StrictMode>
-    <GoogleOAuthProvider clientId={process.env['REACT_APP_GOOGLE_OAUTH_CLIENT_ID'] as string}>
+    <GoogleOAuthProvider clientId={import.meta.env.REACT_APP_GOOGLE_OAUTH_CLIENT_ID as string}>
       <Provider store={store}>
         <App />
       </Provider>

@@ -4,7 +4,7 @@ import { clearUser } from 'store/modules/user';
 import { api } from './apiClient';
 
 // 인증 전 호출이라 apiClient(인터셉터) 대신 직접 axios 사용 — 배포 환경에선 절대 경로 필요
-const API_URL = process.env.REACT_APP_API_URL || '';
+const API_URL = import.meta.env.REACT_APP_API_URL || '';
 
 
 export interface UserProfile {

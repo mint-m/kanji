@@ -9,7 +9,7 @@ kanji — JLPT 일본어 단어 학습 앱 (슬라이딩 윈도우 덱 시스템
 
 ## Stack
 
-- Frontend: React 18 + TypeScript (CRA), Redux Toolkit (minimal), Vanilla Extract, React Router v6
+- Frontend: React 18 + TypeScript (Vite, 테스트는 Vitest), Redux Toolkit (minimal), Vanilla Extract, React Router v6
 - Backend: Node.js + Express + TypeScript, MongoDB + Mongoose, Google & Kakao OAuth 2.0 + JWT
 
 ## Commands
@@ -63,7 +63,8 @@ Live: https://kanji-red.vercel.app (Vercel) · https://kan-ji.onrender.com (Rend
 - 북마크 조회 `limit` 상한은 `BOOKMARK_LIMIT`(150)과 같아야 한다 — 복습 페이지가 전체를 한 번에 조회한다 (`bookmarkRoutes.test.ts` 참조).
 - `ApiError`(`services/authService.ts`)가 409 응답의 `code`를 보존한다 — `apiClient`가 4xx를 throw로 변환하기 때문. 에러 처리 수정 시 유지 필수.
 - 프론트에서 상대 경로 API 호출 금지 — Vercel/Render 분리 배포에서 405 발생 (커밋 84d8bf8 참조). 항상 `API_URL` 기반으로 호출.
-- 프론트 CI 빌드는 CRA 기준으로 엄격함 — cleanup 함수에서 ref 직접 참조 등 lint 위반 시 빌드 실패 (커밋 37ebbfc 참조).
+- 프론트 `yarn build`는 `tsc`·`eslint src`·`vite build` 순서로 돈다 — 타입 오류나 hooks 규칙 위반(cleanup 함수에서 ref 직접 참조 등)이 곧 Vercel 빌드 실패다.
+- 환경변수는 `REACT_APP_` 접두사를 유지하고 `import.meta.env.REACT_APP_*`로 읽는다 (`vite.config.ts`의 `envPrefix`) — Vercel 대시보드의 변수 이름이 이것에 의존한다.
 - `backend/src/scripts/`는 일회성 데이터 관리 스크립트 — 프로덕션 빌드(`tsconfig.build.json`)에서 제외됨.
 
 ## Code Rules
