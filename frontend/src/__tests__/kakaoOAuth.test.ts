@@ -1,6 +1,7 @@
-process.env.REACT_APP_KAKAO_REST_API_KEY = 'rest-key';
-process.env.REACT_APP_KAKAO_REDIRECT_URI = 'http://localhost/auth/kakao/callback';
-const { startKakaoAuth, consumeKakaoState } = require('../services/kakaoOAuth');
+// 서비스가 모듈 로드 시점에 env를 읽으므로 import 전에 설정한다
+vi.stubEnv('REACT_APP_KAKAO_REST_API_KEY', 'rest-key');
+vi.stubEnv('REACT_APP_KAKAO_REDIRECT_URI', 'http://localhost/auth/kakao/callback');
+const { startKakaoAuth, consumeKakaoState } = await import('../services/kakaoOAuth');
 
 export {};
 

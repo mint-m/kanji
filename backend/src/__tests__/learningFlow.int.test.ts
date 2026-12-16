@@ -8,6 +8,7 @@ jest.mock('../config', () => ({
 }));
 
 import http from 'http';
+import os from 'os';
 import { AddressInfo } from 'net';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
@@ -77,7 +78,8 @@ const all = () => true;
 
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri('kanji-test'));
+  // 드라이버가 os 정보를 동적 import로 읽는데 jest(CJS)에서는 실패해 핸드셰이크에 client 정보가 빠지고 서버가 거절한다 — 직접 넘긴다
+  await mongoose.connect(mongo.getUri('kanji-test'), { runtimeAdapters: { os } });
   await Promise.all([Word.init(), UserCheckpoint.init(), WordProgress.init(), WordReview.init(), StudyDay.init()]);
   await Word.insertMany(SAMPLE_WORDS);
   const user = await User.create({

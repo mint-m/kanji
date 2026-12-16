@@ -22,6 +22,8 @@ module.exports = {
       jestConfig.moduleNameMapper = {
         // axios@1.x: use CJS build so Jest (CommonJS) can resolve it
         '^axios$': '<rootDir>/node_modules/axios/dist/node/axios.cjs',
+        // react-router@7: Jest 27(CRA)가 package.json exports 서브경로를 해석하지 못해 CJS 엔트리를 직접 지정
+        '^react-router/dom$': '<rootDir>/node_modules/react-router/dist/development/dom-export.js',
         ...jestConfig.moduleNameMapper,
       };
       return jestConfig;

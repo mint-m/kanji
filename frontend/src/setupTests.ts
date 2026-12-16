@@ -1,10 +1,10 @@
-// jest-dom adds custom jest matchers for asserting on DOM nodes.
+// jest-dom adds custom matchers for asserting on DOM nodes.
 // allows you to do things like:
 // expect(element).toHaveTextContent(/react/i)
 // learn more: https://github.com/testing-library/jest-dom
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
+import { TextEncoder, TextDecoder } from 'util';
 
-// jsdom(Jest 27)에는 Web Crypto가 없다 — 카카오 OAuth state 생성(crypto.getRandomValues)을 위해 Node 구현을 붙인다
-if (!window.crypto?.getRandomValues) {
-  Object.defineProperty(window, 'crypto', { value: require('crypto').webcrypto });
+if (typeof global.TextEncoder === 'undefined') {
+  Object.assign(global, { TextEncoder, TextDecoder });
 }

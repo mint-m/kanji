@@ -1,20 +1,20 @@
 // apiClient를 먼저 mock (axios.create interceptors 문제 회피)
-jest.mock('../services/apiClient', () => ({
-  api: { get: jest.fn(), post: jest.fn(), put: jest.fn(), delete: jest.fn(), patch: jest.fn() },
+vi.mock('../services/apiClient', () => ({
+  api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn(), patch: vi.fn() },
 }));
-jest.mock('axios', () => ({
+vi.mock('axios', () => ({
   __esModule: true,
-  default: { get: jest.fn(), post: jest.fn() },
+  default: { get: vi.fn(), post: vi.fn() },
   AxiosError: class AxiosError extends Error { constructor(msg?: string) { super(msg); } },
-  isAxiosError: jest.fn(),
+  isAxiosError: vi.fn(),
 }));
-jest.mock('../store', () => ({
-  dispatch: jest.fn(),
-  getState: jest.fn(() => ({})),
+vi.mock('../store', () => ({
+  dispatch: vi.fn(),
+  getState: vi.fn(() => ({})),
 }));
-jest.mock('../store/modules/user', () => ({
-  clearUser: jest.fn(() => ({ type: 'user/clearUser' })),
-  setUser: jest.fn((p: any) => ({ type: 'user/setUser', payload: p })),
+vi.mock('../store/modules/user', () => ({
+  clearUser: vi.fn(() => ({ type: 'user/clearUser' })),
+  setUser: vi.fn((p: any) => ({ type: 'user/setUser', payload: p })),
 }));
 
 import { toUserState, getUserLocally, saveUserLocally, getTokenLocally, saveTokenLocally, removeTokenLocally, removeUserLocally, isTokenExpired } from '../services/authService';

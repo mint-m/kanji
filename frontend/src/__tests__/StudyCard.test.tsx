@@ -1,15 +1,16 @@
+import type { Mock } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import store from 'store';
 import { api } from '../services/apiClient';
 import StudyCard from '../components/StudyCard';
 
-jest.mock('../services/apiClient', () => ({ api: { get: jest.fn() } }));
+vi.mock('../services/apiClient', () => ({ api: { get: vi.fn() } }));
 let mockRevealFirst: 'reading' | 'meaning' = 'reading';
-jest.mock('../hooks/useRevealFirst', () => ({ useRevealFirst: () => mockRevealFirst }));
+vi.mock('../hooks/useRevealFirst', () => ({ useRevealFirst: () => mockRevealFirst }));
 
 // 学은 사전에 있고 生은 없다 (CRA는 테스트마다 mock 구현을 지우므로 beforeEach에서 정한다)
-const mockKanjiSearch = () => (api.get as jest.Mock).mockImplementation((_url: string, { params }: { params: { kanji: string } }) => Promise.resolve(
+const mockKanjiSearch = () => (api.get as Mock).mockImplementation((_url: string, { params }: { params: { kanji: string } }) => Promise.resolve(
   params.kanji === '学'
     ? { searchResult: [{ handleEntry: '学', expAudioRead: 'ガク', expMeaningRead: 'まなぶ', expKoreanPron: '배울 학', frequencyAdd: 'JLPT 5^', meansCollector: [{ means: [] }] }] }
     : { searchResult: [] }
@@ -18,8 +19,8 @@ const mockKanjiSearch = () => (api.get as jest.Mock).mockImplementation((_url: s
 const WORD = { _id: 'w1', entry: 'がくせい', pron: '学生', means: ['학생'], parts: ['명사'] };
 
 const renderCard = (props: Partial<Parameters<typeof StudyCard>[0]> = {}) => {
-  const onAnswer = jest.fn();
-  const onBookmark = jest.fn();
+  const onAnswer = vi.fn();
+  const onBookmark = vi.fn();
   render(
     <Provider store={store}>
       <StudyCard word={WORD} onAnswer={onAnswer} onBookmark={onBookmark} isBookmarked={false} {...props} />

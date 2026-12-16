@@ -727,7 +727,7 @@ cd backend
 yarn build          # tsc -p tsconfig.build.json
 yarn start          # node dist/server.js
 
-# Frontend: CRA 정적 빌드
+# Frontend: Vite 정적 빌드
 cd frontend
 yarn build          # → frontend/build/
 ```

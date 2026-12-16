@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
@@ -5,12 +6,12 @@ import store from 'store';
 import BookmarkStudyPage from '../pages/BookmarkStudyPage';
 import bookmarkService from '../services/bookmarkService';
 
-jest.mock('../services/bookmarkService', () => ({
+vi.mock('../services/bookmarkService', () => ({
   __esModule: true,
-  default: { getBookmarks: jest.fn(), toggleBookmark: jest.fn() },
+  default: { getBookmarks: vi.fn(), toggleBookmark: vi.fn() },
 }));
 // 카드 공개 순서 설정을 서버에 묻지 않는다
-jest.mock('../hooks/useRevealFirst', () => ({ useRevealFirst: () => 'reading' }));
+vi.mock('../hooks/useRevealFirst', () => ({ useRevealFirst: () => 'reading' }));
 
 const bookmark = (id: string, pron: string, entry: string) => ({
   _id: `b-${id}`, user_id: 'u', word_id: id, progress_type: 'main', is_bookmarked: true, bookmarked_at: '',
@@ -28,7 +29,7 @@ const renderPage = () =>
 
 describe('BookmarkStudyPage', () => {
   it('몰랐던 단어만 다음 회차로, 모두 알면 끝', async () => {
-    (bookmarkService.getBookmarks as jest.Mock).mockResolvedValue({
+    (bookmarkService.getBookmarks as Mock).mockResolvedValue({
       success: true,
       data: { bookmarks: [bookmark('a', '水', 'みず'), bookmark('b', '本', 'ほん')], pagination: {} },
     });
@@ -57,7 +58,7 @@ describe('BookmarkStudyPage', () => {
   });
 
   it('북마크가 없으면 모으는 방법을 알려 준다', async () => {
-    (bookmarkService.getBookmarks as jest.Mock).mockResolvedValue({ success: true, data: { bookmarks: [], pagination: {} } });
+    (bookmarkService.getBookmarks as Mock).mockResolvedValue({ success: true, data: { bookmarks: [], pagination: {} } });
     renderPage();
     expect(await screen.findByText(/북마크한 단어가 없어요/)).toBeInTheDocument();
   });

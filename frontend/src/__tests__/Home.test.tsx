@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
@@ -7,10 +8,10 @@ import Home from '../pages/Main/Home';
 import progressService from '../services/progressService';
 import { getStats, updateActiveProgressType } from '../services/userService';
 
-const mockNavigate = jest.fn();
-jest.mock('react-router-dom', () => ({ ...jest.requireActual('react-router-dom'), useNavigate: () => mockNavigate }));
-jest.mock('../services/progressService', () => ({ __esModule: true, default: { getAllSessions: jest.fn() } }));
-jest.mock('../services/userService', () => ({ getStats: jest.fn(), updateActiveProgressType: jest.fn() }));
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', async () => ({ ...(await vi.importActual<typeof import('react-router-dom')>('react-router-dom')), useNavigate: () => mockNavigate }));
+vi.mock('../services/progressService', () => ({ __esModule: true, default: { getAllSessions: vi.fn() } }));
+vi.mock('../services/userService', () => ({ getStats: vi.fn(), updateActiveProgressType: vi.fn() }));
 
 const STATS = {
   learned: { total: 18, longTerm: 5 },
@@ -41,10 +42,10 @@ const renderHome = (activeProgressType: 'main' | 'sub' | null = 'main') => {
 
 describe('Home', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    (getStats as jest.Mock).mockResolvedValue(STATS);
-    (progressService.getAllSessions as jest.Mock).mockResolvedValue({ success: true, data: { sessions: [MAIN], totalSessions: 1 } });
-    (updateActiveProgressType as jest.Mock).mockResolvedValue(undefined);
+    vi.clearAllMocks();
+    (getStats as Mock).mockResolvedValue(STATS);
+    (progressService.getAllSessions as Mock).mockResolvedValue({ success: true, data: { sessions: [MAIN], totalSessions: 1 } });
+    (updateActiveProgressType as Mock).mockResolvedValue(undefined);
   });
 
   it('오늘의 복습·연속 학습·오늘 학습량과 세션 위치를 보여 준다', async () => {
@@ -70,7 +71,7 @@ describe('Home', () => {
   });
 
   it('기록을 불러오지 못해도 학습 카드는 보여 준다', async () => {
-    (getStats as jest.Mock).mockRejectedValue(new Error('down'));
+    (getStats as Mock).mockRejectedValue(new Error('down'));
     renderHome();
     expect(await screen.findByText('스텝 4–6')).toBeInTheDocument();
     expect(screen.queryByText('오늘의 복습')).not.toBeInTheDocument();

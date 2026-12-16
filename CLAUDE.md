@@ -9,7 +9,7 @@ kanji — JLPT 일본어 단어 학습 앱. "윈도우로 익히고, 간격 복�
 
 ## Stack
 
-- Frontend: React 18 + TypeScript (CRA), Redux Toolkit (minimal), Vanilla Extract, React Router v6
+- Frontend: React 18 + TypeScript (Vite, 테스트는 Vitest), Redux Toolkit (minimal), Vanilla Extract, React Router v6
 - Backend: Node.js + Express + TypeScript, MongoDB + Mongoose, Google & Kakao OAuth 2.0 + JWT
 
 ## Commands
@@ -73,7 +73,8 @@ Live: https://kanji-red.vercel.app (Vercel) · https://kan-ji.onrender.com (Rend
 - Google 로그인 스크립트(GSI)는 client_id가 비면 `initCodeClient`에서 예외를 던진다 — 로그인 전 화면 전체가 "문제가 발생했어요"가 된다. `.env`가 없는 CI를 위해 E2E는 브라우저 인자로 accounts.google.com을 막는다(`playwright.config.ts`). 스크립트가 늦게 오면 통과해 실패가 들쭉날쭉하다. 로컬도 `frontend/.env`의 `REACT_APP_GOOGLE_OAUTH_CLIENT_ID`가 비면 같은 화면이 된다 (E2E `로그인 페이지`·`홈`).
 - 4xx 응답의 `code`(예: `BOOKMARK_LIMIT_EXCEEDED`)는 `getErrorCode`(`services/apiClient.ts`)로 읽는다 — `apiClient` 호출은 `AxiosError`, 인증 호출(`authService`)은 `ApiError`로 실패한다. `instanceof ApiError`로 판별하면 실제 요청의 코드는 무시된다 (`useToggleBookmark.test.ts`는 실제와 같은 `AxiosError`로 검증).
 - 프론트에서 상대 경로 API 호출 금지 — Vercel/Render 분리 배포에서 405 발생 (커밋 84d8bf8 참조). 항상 `API_URL` 기반으로 호출.
-- 프론트 CI 빌드는 CRA 기준으로 엄격함 — cleanup 함수에서 ref 직접 참조 등 lint 위반 시 빌드 실패 (커밋 37ebbfc 참조).
+- 프론트 `yarn build`는 `tsc`·`eslint src`·`vite build` 순서로 돈다 — 타입 오류나 hooks 규칙 위반(cleanup 함수에서 ref 직접 참조 등)이 곧 Vercel 빌드 실패다.
+- 환경변수는 `REACT_APP_` 접두사를 유지하고 `import.meta.env.REACT_APP_*`로 읽는다 (`vite.config.ts`의 `envPrefix`) — Vercel 대시보드의 변수 이름이 이것에 의존한다.
 - `backend/src/scripts/`는 일회성 데이터 관리 스크립트 — 프로덕션 빌드(`tsconfig.build.json`)에서 제외됨.
 - 카카오 OAuth는 `startKakaoAuth`가 탭(sessionStorage)에 저장한 무작위 `state`를 콜백에서 대조한 뒤에만 코드를 서버로 보낸다(`services/kakaoOAuth.ts`). 대조를 빼면 남이 만든 콜백 링크로 공격자 카카오가 연동돼 계정을 빼앗긴다 (`KakaoOAuthCallback.test.tsx`).
 - 한자 풀이는 네이버 결과만 서버 캐시한다 — DB(KANJIDIC2) 대체 결과는 외부 장애 중에 나오므로 캐시하면 회복된 뒤에도 남는다. KANJIDIC2에는 한국어 훈이 없어 한국 한자음만 보낸다. 네이버의 JLPT는 옛 4단계(4가 가장 쉽다)라 서버가 DB와 같은 새 등급으로 옮겨 보낸다 — 그대로 두면 N5 한자가 N4로 보인다 (`kanjiController.test.ts`).
@@ -138,4 +139,3 @@ Format: `<type>: <description in Korean>` — no scope `()`, no trailing period
 
 - 진도·집중 학습 중 이미 복습 기한이 된 단어를 "알아요"로 넘겨도 복습 일정은 그대로다 — 두 흐름이 서로의 일정을 흔들지 않도록 한 설계다 (복습은 오늘의 복습에서만 진행).
 - 간격 복습은 리뉴얼 이후의 "알아요"부터 쌓인다. 기존 사용자의 과거 기록은 배포 후 1회 `cd backend && yarn backfill:reviews --apply`로 옮긴다 (`--apply` 없이 실행하면 미리 보기, 여러 번 실행해도 같은 결과).
-- 프론트 빌드 도구는 CRA(react-scripts 5, 지원 종료) 그대로다 — Vite 전환은 배포 설정(Vercel)과 함께 할 별도 작업.

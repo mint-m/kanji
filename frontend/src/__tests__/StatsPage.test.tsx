@@ -1,9 +1,10 @@
+import type { Mock } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import StatsPage from '../pages/StatsPage';
 import { getStats } from '../services/userService';
 import { UserStats } from '../services/types';
 
-jest.mock('../services/userService', () => ({ getStats: jest.fn() }));
+vi.mock('../services/userService', () => ({ getStats: vi.fn() }));
 
 const STATS: UserStats = {
   learned: { total: 18, longTerm: 5 },
@@ -21,7 +22,7 @@ const STATS: UserStats = {
 
 describe('StatsPage', () => {
   it('요약 타일과 단어가 있는 레벨만 보여 준다', async () => {
-    (getStats as jest.Mock).mockResolvedValue(STATS);
+    (getStats as Mock).mockResolvedValue(STATS);
     render(<StatsPage />);
 
     expect(await screen.findByText('익힌 단어')).toBeInTheDocument();
@@ -37,7 +38,7 @@ describe('StatsPage', () => {
   });
 
   it('불러오기 실패 → 오류 안내', async () => {
-    (getStats as jest.Mock).mockRejectedValue(new Error('boom'));
+    (getStats as Mock).mockRejectedValue(new Error('boom'));
     render(<StatsPage />);
     expect(await screen.findByText('기록을 불러오지 못했어요.')).toBeInTheDocument();
   });

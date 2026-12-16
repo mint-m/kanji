@@ -53,4 +53,4 @@ E2E를 돌릴 때는 `yarn start:memory`(로컬 백엔드 8000)를 꺼 둔다 �
 
 ## CI
 
-GitHub Actions(`.github/workflows/ci.yml`)가 PR·main 푸시마다 백엔드 테스트·빌드, 프론트 테스트, E2E를 돌리고, Render는 CI가 통과한 커밋만 배포한다. 프론트 프로덕션 빌드는 Vercel 프리뷰가 확인한다 — CRA 기준 lint 위반(cleanup 함수에서 ref 직접 참조 등)이 곧 빌드 실패다. 확실하지 않으면 `cd frontend && CI=true yarn build`로 확인한다.
+GitHub Actions(`.github/workflows/ci.yml`)가 PR·main 푸시마다 백엔드 테스트·빌드, 프론트 테스트, E2E를 돌리고, Render는 CI가 통과한 커밋만 배포한다. 프론트 프로덕션 빌드는 Vercel 프리뷰가 확인한다 — `yarn build`가 `tsc`와 `eslint src`를 먼저 돌리므로 타입 오류나 hooks 규칙 위반(cleanup 함수에서 ref 직접 참조 등)이 곧 빌드 실패다. 확실하지 않으면 `cd frontend && yarn build`로 확인한다.

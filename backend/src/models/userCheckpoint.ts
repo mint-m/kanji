@@ -7,10 +7,10 @@ import {
 import SlidingWindowService from '../services/slidingWindowService';
 import { InvalidStepRangeError } from '../utils/errors';
 import { shuffleArray } from '../utils/shuffle';
-import { WordProgressModel } from '../interfaces/wordProgress';
+import { WordProgressDocument, WordProgressModel } from '../interfaces/wordProgress';
 
 // 순환 의존을 피하기 위해 mongoose 레지스트리에서 동적으로 조회
-const wordProgressModel = () => mongoose.model('WordProgress') as WordProgressModel;
+const wordProgressModel = () => mongoose.model<WordProgressDocument, WordProgressModel>('WordProgress');
 
 // 윈도우의 단어 전체를 섞어 새 덱을 만들고 그 단어들의 윈도우 완료 표시를 지운다 — 새 윈도우는 모두 '모름'에서 시작한다
 const buildFreshDeck = async (

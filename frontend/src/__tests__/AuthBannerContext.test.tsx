@@ -4,8 +4,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { AuthBannerProvider, useAuthBanner } from '../contexts/AuthBannerContext';
 
 // authBannerBridge mock: apiClient 브릿지 등록 부분은 테스트 불필요
-jest.mock('../contexts/authBannerBridge', () => ({
-  setAuthBannerTrigger: jest.fn(),
+vi.mock('../contexts/authBannerBridge', () => ({
+  setAuthBannerTrigger: vi.fn(),
 }));
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (

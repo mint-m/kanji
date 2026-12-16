@@ -126,14 +126,13 @@ wordProgressSchema.statics.resetWindowCompletionForWords = async function (
 
 // ── Pre-save hook ─────────────────────────────────────────────────────────────
 
-wordProgressSchema.pre('save', function (this: WordProgressDocument, next: (err?: Error) => void) {
+wordProgressSchema.pre('save', function (this: WordProgressDocument) {
   if (this.isModified('is_window_completed') || this.isModified('try_count')) {
     this.last_studied_at = new Date();
   }
   if (this.correct_count > this.try_count) {
     this.correct_count = this.try_count;
   }
-  next();
 });
 
 const WordProgress = mongoose.model<WordProgressDocument, WordProgressModel>(
