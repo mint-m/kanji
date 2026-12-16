@@ -18,6 +18,7 @@
     "@types/node": "^20.3.2",
     "@types/xml2js": "^0.4.14",
     "jest": "^30.5.2",
+    "mongodb-memory-server": "10.4.3",
     "nodemon": "^3.1.14",
     "ts-jest": "^29.4.15",
     "ts-node": "^10.9.1",
@@ -30,8 +31,10 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "dev": "nodemon src/server.ts",
+    "dev:memory": "ts-node --transpile-only src/scripts/devServer.ts",
     "test": "jest",
     "seed:kanji": "ts-node src/scripts/seedKanji.ts",
+    "backfill:reviews": "ts-node --transpile-only src/scripts/backfillReviews.ts",
     "augment:frequency": "node --max-old-space-size=4096 -r ts-node/register src/scripts/augmentFrequency.ts",
     "clean:words": "ts-node src/scripts/cleanWords.ts",
     "clean:words:dry": "ts-node src/scripts/cleanWords.ts --dry-run",
@@ -51,6 +54,9 @@
           "diagnostics": false
         }
       ]
+    },
+    "moduleNameMapper": {
+      "^axios$": "<rootDir>/node_modules/axios/dist/node/axios.cjs"
     },
     "testMatch": [
       "**/__tests__/**/*.test.ts"

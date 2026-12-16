@@ -29,6 +29,8 @@ import { loginWithKakaoCode, linkKakaoAccount, getUserLocally, saveUserLocally }
 vi.stubEnv('REACT_APP_KAKAO_REDIRECT_URI', 'http://localhost/auth/kakao/callback');
 const { default: KakaoOAuthCallback } = await import('../components/auth/KakaoOAuthCallback');
 
+const STATE_KEY = 'kakao_oauth_state';
+
 const setSearchParams = (params: Record<string, string>) => {
   const url = new URL('http://localhost/auth/kakao/callback');
   Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
@@ -36,9 +38,14 @@ const setSearchParams = (params: Record<string, string>) => {
   (window as any).location = { search: url.search, href: '' };
 };
 
+// startKakaoAuth가 이 탭에 남기는 값
+const saveState = (state: string, mode: 'login' | 'link') =>
+  sessionStorage.setItem(STATE_KEY, JSON.stringify({ state, mode }));
+
 describe('KakaoOAuthCallback', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    sessionStorage.clear();
   });
 
   it('code 없으면 /login으로 리다이렉트', async () => {
@@ -52,22 +59,25 @@ describe('KakaoOAuthCallback', () => {
     expect(loginWithKakaoCode).not.toHaveBeenCalled();
   });
 
-  it('state 없을 때 loginWithKakaoCode 호출 후 / 으로 이동', async () => {
-    setSearchParams({ code: 'kakao-auth-code' });
+  it('로그인 모드 state가 일치하면 loginWithKakaoCode 호출 후 / 으로 이동', async () => {
+    saveState('s-login', 'login');
+    setSearchParams({ code: 'kakao-auth-code', state: 's-login' });
     const mockUser = { _id: 'u1', email: 'a@b.com', name: '유저', type: 'kakao', activeProgressType: null };
     (loginWithKakaoCode as Mock).mockResolvedValue({ token: 'jwt', user: mockUser });
 
     render(<KakaoOAuthCallback />);
 
     await waitFor(() => {
-      expect(loginWithKakaoCode).toHaveBeenCalledWith('kakao-auth-code', expect.any(String));
+      expect(loginWithKakaoCode).toHaveBeenCalledWith('kakao-auth-code', 'http://localhost/auth/kakao/callback');
       expect(mockDispatch).toHaveBeenCalled();
       expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
     });
+    expect(sessionStorage.getItem(STATE_KEY)).toBeNull();
   });
 
-  it('state=link일 때 linkKakaoAccount 호출 후 /profile로 이동', async () => {
-    setSearchParams({ code: 'kakao-auth-code', state: 'link' });
+  it('연동 모드 state가 일치하면 linkKakaoAccount 호출 후 /profile로 이동', async () => {
+    saveState('s-link', 'link');
+    setSearchParams({ code: 'kakao-auth-code', state: 's-link' });
     const storedUser = { _id: 'u1', email: 'a@b.com', name: '유저', type: 'google', activeProgressType: null, authProviders: ['google'] };
     (getUserLocally as Mock).mockReturnValue(storedUser);
     (linkKakaoAccount as Mock).mockResolvedValue(['google', 'kakao']);
@@ -75,15 +85,48 @@ describe('KakaoOAuthCallback', () => {
     render(<KakaoOAuthCallback />);
 
     await waitFor(() => {
-      expect(linkKakaoAccount).toHaveBeenCalledWith('kakao-auth-code', expect.any(String));
+      expect(linkKakaoAccount).toHaveBeenCalledWith('kakao-auth-code', 'http://localhost/auth/kakao/callback');
       expect(saveUserLocally).toHaveBeenCalledWith({ ...storedUser, authProviders: ['google', 'kakao'] });
       expect(mockNavigate).toHaveBeenCalledWith('/profile', { replace: true });
     });
     expect(loginWithKakaoCode).not.toHaveBeenCalled();
   });
 
-  it('state=link이고 getUserLocally가 null이어도 /profile로 이동', async () => {
-    setSearchParams({ code: 'kakao-auth-code', state: 'link' });
+  it('외부에서 만든 링크(state=link, 이 탭에서 시작한 요청 없음) → 코드를 보내지 않는다', async () => {
+    setSearchParams({ code: 'attacker-code', state: 'link' });
+    (getUserLocally as Mock).mockReturnValue({ _id: 'victim' });
+
+    render(<KakaoOAuthCallback />);
+
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/profile', {
+        replace: true,
+        state: { linkError: expect.stringContaining('확인하지 못했어요') },
+      });
+    });
+    expect(linkKakaoAccount).not.toHaveBeenCalled();
+    expect(loginWithKakaoCode).not.toHaveBeenCalled();
+  });
+
+  it('state가 저장된 값과 다르면 → 로그인 화면으로, 코드를 보내지 않는다', async () => {
+    saveState('mine', 'login');
+    setSearchParams({ code: 'kakao-auth-code', state: 'someone-else' });
+    (getUserLocally as Mock).mockReturnValue(null);
+
+    render(<KakaoOAuthCallback />);
+
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/login', {
+        replace: true,
+        state: { error: expect.stringContaining('확인하지 못했어요') },
+      });
+    });
+    expect(loginWithKakaoCode).not.toHaveBeenCalled();
+  });
+
+  it('연동 모드에서 getUserLocally가 null이어도 /profile로 이동', async () => {
+    saveState('s-link', 'link');
+    setSearchParams({ code: 'kakao-auth-code', state: 's-link' });
     (getUserLocally as Mock).mockReturnValue(null);
     (linkKakaoAccount as Mock).mockResolvedValue(['google', 'kakao']);
 
@@ -96,7 +139,8 @@ describe('KakaoOAuthCallback', () => {
   });
 
   it('loginWithKakaoCode 실패 시 /login으로 이동', async () => {
-    setSearchParams({ code: 'bad-code' });
+    saveState('s-login', 'login');
+    setSearchParams({ code: 'bad-code', state: 's-login' });
     (loginWithKakaoCode as Mock).mockRejectedValue(new Error('login failed'));
 
     render(<KakaoOAuthCallback />);
@@ -107,7 +151,8 @@ describe('KakaoOAuthCallback', () => {
   });
 
   it('linkKakaoAccount 실패 시 /profile로 이동', async () => {
-    setSearchParams({ code: 'bad-code', state: 'link' });
+    saveState('s-link', 'link');
+    setSearchParams({ code: 'bad-code', state: 's-link' });
     (linkKakaoAccount as Mock).mockRejectedValue(new Error('link failed'));
 
     render(<KakaoOAuthCallback />);

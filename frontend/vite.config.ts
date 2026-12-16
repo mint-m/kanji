@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react';
 import { vanillaExtractPlugin } from '@vanilla-extract/vite-plugin';
 
 // tsconfig의 baseUrl(src)로 쓰는 절대 경로 import ('components/...', 'store' 등)를 그대로 해석한다
-const srcDirs = ['components', 'contexts', 'hooks', 'pages', 'services', 'store', 'styles', 'utills'];
+const srcDirs = ['components', 'constants', 'contexts', 'hooks', 'pages', 'services', 'store', 'styles', 'utils'];
 
 export default defineConfig({
   plugins: [react(), vanillaExtractPlugin()],
